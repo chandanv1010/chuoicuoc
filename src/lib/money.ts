@@ -64,6 +64,9 @@ function normalizeInput(raw: string): string {
   if (/^\(.*\)$/.test(s)) s = `-${s.slice(1, -1)}`;
   s = s.replace(/,/g, "");
   if ((s.match(/\./g) ?? []).length > 1) s = s.replace(/\./g, "");
+  // VND (khong co phan le): o nhap hien "450.000" kieu vi-VN -> dau cham la ngan cach hang nghin.
+  // Gia tri tu DB ("360000.00") khong khop mau nhom 3 chu so nen van doc nhu so thap phan.
+  else if (CURRENCY.decimals === 0 && /^-?\d{1,3}\.\d{3}$/.test(s)) s = s.replace(".", "");
   return s;
 }
 
@@ -124,6 +127,8 @@ export function parseMoney(v: unknown): string | null {
  */
 export function sanitizeMoneyTyping(raw: string): string {
   let s = raw.replace(/[^0-9.,]/g, "");
+  // VND: cho go "450.000" (dau cham hang nghin) — parseMoney() tu hieu.
+  if (CURRENCY.decimals === 0) return s;
   const dot = s.indexOf(".");
   if (dot >= 0) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/[.,]/g, "").slice(0, CURRENCY.decimals);
   return s;
