@@ -168,9 +168,13 @@ export const sidebar: SidebarItem[] = [
   },
 ];
 
+/** choicuoc khong dung cac module nay: an khoi menu (trang va du lieu van giu). */
+const HIDDEN_MODULES = new Set(["social", "curate", "marketplace"]);
+
 /** Menu theo loai website (tin tuc: an nhom ban hang) va quyen tai khoan goc (muc root). */
 export function sidebarFor({ siteType, root }: { siteType: "shop" | "news"; root: boolean }): SidebarItem[] {
   return sidebar
+    .filter((s) => !s.name.some((n) => HIDDEN_MODULES.has(n)))
     .filter((s) => !(s.shop && siteType === "news"))
     .map((s) => (s.subModule ? { ...s, subModule: s.subModule.filter((m) => !m.root || root) } : s));
 }
