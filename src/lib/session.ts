@@ -44,7 +44,8 @@ export async function verifyId(token: string | undefined, guard: Guard): Promise
 export const cookieOptions = {
   httpOnly: true,
   sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production",
+  // Mac dinh Secure o production; dat COOKIE_SECURE=0 cho site chay HTTP thuan (chua co SSL)
+  secure: process.env.COOKIE_SECURE === "0" ? false : process.env.NODE_ENV === "production",
   path: "/",
   maxAge: MAX_AGE,
 };

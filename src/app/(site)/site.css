@@ -38,6 +38,8 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Phong ~20% co chu toan storefront (khach bao chu hoi be). Tailwind dung rem nen scale theo ty le. */
+    font-size: 120%;
   }
   body {
     @apply bg-white font-sans text-sm text-az-text antialiased;

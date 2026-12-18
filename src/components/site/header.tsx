@@ -1,9 +1,8 @@
 "use client";
 
-import { ChevronDown, MapPin, Menu, Search, UserRound, X } from "lucide-react";
+import { ChevronDown, MapPin, Menu, Phone, Search, UserRound, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { SITE_DESIGN_ENABLED } from "@/modules/design/config";
-import { BrandLogo } from "./brand";
 
 /**
  * Header kieu Amazon: logo, "Giao den", o tim kiem co chon danh muc, Tai khoan,
@@ -17,19 +16,21 @@ export type HeaderProps = {
   search: { keyword: string; catalogueId: number | null };
   /** Ten shop (siteName() o SiteFrame) */
   shopName: string;
+  /** So hotline (systems.contact_hotline) — thay cho muc Tai khoan */
+  hotline: string;
 };
 
-// Menu chinh: Trang chu + danh muc goc + cac trang thong tin
+// Menu chinh: Trang chu + Gioi thieu + danh muc goc + cac trang thong tin
 const HOME_LINK = { label: "Trang chủ", href: "/" };
+const ABOUT_LINK = { label: "Giới thiệu", href: "/about.html" };
 export const INFO_LINKS = [
   ...(SITE_DESIGN_ENABLED ? [{ label: "Thiết kế", href: "/design" }] : []),
-  { label: "Giới thiệu", href: "/about.html" },
   { label: "Khuyến mãi", href: "/promotions" },
   { label: "Tin tức", href: "/news.html" },
   { label: "Liên hệ", href: "/contact.html" },
 ];
 
-export function Header({ customer, categories, search, shopName }: HeaderProps) {
+export function Header({ customer, categories, search, shopName, hotline }: HeaderProps) {
   const [drawer, setDrawer] = useState(false);
   const firstName = customer?.name.trim().split(/\s+/)[0] ?? "";
 
@@ -66,7 +67,7 @@ export function Header({ customer, categories, search, shopName }: HeaderProps) 
           </div>
 
           <div className="ml-auto flex items-center md:ml-0">
-            <AccountMenu customer={customer} firstName={firstName} />
+            <Hotline hotline={hotline} />
           </div>
         </div>
         {/* Mobile: o tim kiem duoi logo */}
@@ -93,7 +94,7 @@ export function Header({ customer, categories, search, shopName }: HeaderProps) 
               <Menu className="size-5" aria-hidden="true" /> Tất cả
             </button>
           </li>
-          {[HOME_LINK, ...categories.flatMap((c) => [c, ...(c.children ?? [])]).map((c) => ({ label: c.name, href: c.href })), ...INFO_LINKS].map((l) => (
+          {[HOME_LINK, ABOUT_LINK, ...categories.map((c) => ({ label: c.name, href: c.href })), ...INFO_LINKS].map((l) => (
             <li key={l.href}>
               <a href={l.href} className="block rounded-sm border border-transparent px-2.5 py-1 font-medium hover:border-white/70">
                 {l.label}
@@ -110,9 +111,27 @@ export function Header({ customer, categories, search, shopName }: HeaderProps) 
 
 function Logo({ shopName }: { shopName: string }) {
   return (
-    <a href="/" className="shrink-0 rounded-sm border border-transparent px-1.5 py-1 hover:border-white/70" aria-label={`${shopName} - trang chủ`}>
-      {/* Logo dang chu: chu cai dau + ten shop (xem brand.tsx) */}
-      <BrandLogo name={shopName} tone="light" tagline />
+    <a href="/" className="shrink-0 rounded-sm border border-transparent p-1 hover:border-white/70" aria-label={`${shopName} - trang chủ`}>
+      {/* Logo anh (public/logo-choi-cuoc.jpg) — nen trang nen bo khung trang bo goc */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-choi-cuoc.jpg" alt={shopName} className="h-11 w-auto rounded-sm bg-white md:h-12" />
+    </a>
+  );
+}
+
+function Hotline({ hotline }: { hotline: string }) {
+  const tel = hotline.replace(/[^\d+]/g, "");
+  const shown = hotline.trim() || "Liên hệ";
+  return (
+    <a
+      href={tel ? `tel:${tel}` : "/contact.html"}
+      className="flex shrink-0 items-center gap-2 rounded-sm border border-transparent px-2 py-1 leading-tight hover:border-white"
+    >
+      <Phone className="size-6 md:size-5" aria-hidden="true" />
+      <span className="hidden sm:block">
+        <span className="block text-xs text-white/70">Hotline</span>
+        <span className="block text-sm font-bold">{shown}</span>
+      </span>
     </a>
   );
 }
@@ -172,74 +191,6 @@ function SearchForm({ categories, search, shopName, compact = false }: Pick<Head
   );
 }
 
-function AccountMenu({ customer, firstName }: { customer: HeaderProps["customer"]; firstName: string }) {
-  const [open, setOpen] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  const show = () => {
-    window.clearTimeout(timer.current);
-    setOpen(true);
-  };
-  const hide = () => {
-    timer.current = window.setTimeout(() => setOpen(false), 150);
-  };
-  return (
-    <div className="relative" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
-      <a
-        href={customer ? "/account.html" : "/login.html"}
-        className="flex shrink-0 items-center gap-1 rounded-sm border border-transparent px-2 py-1 leading-tight hover:border-white"
-      >
-        <UserRound className="size-6 md:hidden" aria-hidden="true" />
-        <span className="text-xs md:hidden">{customer ? firstName : "Đăng nhập ›"}</span>
-        <span className="hidden md:block">
-          <span className="block text-xs text-white/70">Xin chào, {customer ? firstName : "đăng nhập"}</span>
-          <span className="flex items-center text-sm font-bold">
-            Tài khoản <ChevronDown className="size-3" aria-hidden="true" />
-          </span>
-        </span>
-      </a>
-      {open && (
-        <div className="absolute top-full right-0 z-50 hidden w-64 rounded-sm bg-white p-4 text-az-text shadow-xl md:block">
-          {!customer ? (
-            <div className="mb-3 border-b border-az-border pb-3 text-center">
-              <a href="/login.html" className="az-btn az-btn-cart w-full rounded-lg">
-                Đăng nhập
-              </a>
-              <p className="mt-2 text-xs">
-                Khách mới?{" "}
-                <a href="/register.html" className="az-link">
-                  Đăng ký tại đây.
-                </a>
-              </p>
-            </div>
-          ) : null}
-          <p className="mb-1 font-bold">Tài khoản</p>
-          <ul className="space-y-1 text-[13px]">
-            <li>
-              <a href="/account.html" className="hover:text-az-link-hover hover:underline">
-                Thông tin tài khoản
-              </a>
-            </li>
-            <li>
-              <a href="/account/password.html" className="hover:text-az-link-hover hover:underline">
-                Đăng nhập &amp; bảo mật
-              </a>
-            </li>
-            {customer && (
-              <li>
-                <form action="/logout.html" method="post">
-                  <button type="submit" className="hover:text-az-link-hover hover:underline">
-                    Đăng xuất
-                  </button>
-                </form>
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Drawer({
   open,
   onClose,
@@ -275,23 +226,12 @@ function Drawer({
               <a href={c.href} className={item}>
                 {c.name}
               </a>
-              {!!c.children?.length && (
-                <ul>
-                  {c.children.map((k) => (
-                    <li key={k.id}>
-                      <a href={k.href} className={`${item} pl-12 text-[15px]`}>
-                        {k.name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </li>
           ))}
         </ul>
         <hr className="my-2 border-az-border" />
         <ul>
-          {[HOME_LINK, ...INFO_LINKS].map((l) => (
+          {[HOME_LINK, ABOUT_LINK, ...INFO_LINKS].map((l) => (
             <li key={l.href}>
               <a href={l.href} className={item}>
                 {l.label}

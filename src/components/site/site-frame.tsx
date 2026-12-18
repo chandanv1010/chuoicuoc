@@ -85,6 +85,7 @@ export async function SiteFrame({
           categories={categories}
           search={search ?? { keyword: "", catalogueId: null }}
           shopName={shop}
+          hotline={system["contact_hotline"] || system["contact_phone"] || ""}
         />
       )}
       <main id="main" className={`flex-1 ${bg === "gray" ? "bg-az-bg" : "bg-white"}`}>
