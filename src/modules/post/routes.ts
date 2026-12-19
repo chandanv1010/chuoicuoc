@@ -1,5 +1,5 @@
 import { getCurrentLanguage } from "@/lib/language";
-import { back, backWithErrors, redirectWith, str } from "@/lib/http";
+import { back, backWithErrors, backWithFailure, redirectWith, str } from "@/lib/http";
 import { flash } from "@/lib/flash";
 import { unique, validate } from "@/lib/validator";
 import { authorizeHandler } from "@/server/auth";
@@ -12,6 +12,9 @@ const catalogueMessages = {
   "name.required": "Bạn chưa nhập vào ô tiêu đề.",
   "canonical.required": "Bạn chưa nhập vào ô đường dẫn",
   "canonical.unique": "Đường dẫn đã tồn tại, Hãy chọn đường dẫn khác",
+  "name.max": "Tiêu đề tối đa :max ký tự.",
+  "meta_title.max": "Tiêu đề SEO tối đa :max ký tự.",
+  "canonical.max": "Đường dẫn tối đa :max ký tự.",
 };
 
 export const routes: FormRoute[] = [
@@ -22,15 +25,13 @@ export const routes: FormRoute[] = [
       const admin = await authorizeHandler(req);
       if (admin instanceof Response) return admin;
       // StorePostCatalogueRequest
-      const errors = await validate(input, { name: "required", canonical: ["required", unique("routers", "canonical")] }, catalogueMessages);
+      const errors = await validate(input, { name: "required|max:191", meta_title: "nullable|max:191", canonical: ["required", "max:191", unique("routers", "canonical")] }, catalogueMessages);
       if (errors) return backWithErrors(req, errors, input);
       const language = await getCurrentLanguage();
       try {
         await createPostCatalogue(input, language.id, admin.id);
       } catch (e) {
-        console.error(e);
-        await flash({ error: "Thêm mới bản ghi không thành công. Hãy thử lại" });
-        return back(req);
+        return backWithFailure(req, input, e, "Thêm mới bản ghi không thành công");
       }
       if (str(input, "send") === "send_and_stay") {
         await flash({ success: "Thêm mới bản ghi thành công" });
@@ -48,7 +49,7 @@ export const routes: FormRoute[] = [
       // UpdatePostCatalogueRequest: unique:routers,canonical,{id},module_id
       const errors = await validate(
         input,
-        { name: "required", canonical: ["required", unique("routers", "canonical", { ignore: params.id, ignoreColumn: "module_id" })] },
+        { name: "required|max:191", meta_title: "nullable|max:191", canonical: ["required", "max:191", unique("routers", "canonical", { ignore: params.id, ignoreColumn: "module_id" })] },
         catalogueMessages,
       );
       if (errors) return backWithErrors(req, errors, input);
@@ -56,9 +57,7 @@ export const routes: FormRoute[] = [
       try {
         await updatePostCatalogue(BigInt(params.id), input, language.id);
       } catch (e) {
-        console.error(e);
-        await flash({ error: "Cập nhật bản ghi không thành công. Hãy thử lại" });
-        return back(req);
+        return backWithFailure(req, input, e, "Cập nhật bản ghi không thành công");
       }
       if (str(input, "send") === "send_and_stay") {
         return redirectWith(req, `/post/catalogue/${params.id}/edit?query=`, { success: "Cập nhật bản ghi thành công" });

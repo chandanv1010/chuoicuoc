@@ -1,5 +1,5 @@
 import { flash } from "@/lib/flash";
-import { back, backWithErrors, redirectWith, str, type Input } from "@/lib/http";
+import { back, backWithErrors, backWithFailure, redirectWith, str, type Input } from "@/lib/http";
 import { getCurrentLanguage } from "@/lib/language";
 import { unique, validate } from "@/lib/validator";
 import { authorizeHandler } from "@/server/auth";
@@ -19,11 +19,15 @@ const catalogueMessages = {
   "name.required": "Bạn chưa nhập vào ô tiêu đề.",
   "canonical.required": "Bạn chưa nhập vào ô đường dẫn",
   "canonical.unique": "Đường dẫn đã tồn tại, Hãy chọn đường dẫn khác",
+  "name.max": "Tiêu đề tối đa :max ký tự.",
+  "meta_title.max": "Tiêu đề SEO tối đa :max ký tự.",
+  "canonical.max": "Đường dẫn tối đa :max ký tự.",
 };
 
 const productMessages = {
   ...catalogueMessages,
   "product_catalogue_id.gt": "Bạn phải nhập vào danh mục cha",
+  "code.max": "Mã sản phẩm tối đa :max ký tự.",
   "stock.integer": "Tồn kho phải là số nguyên.",
   "stock.min": "Tồn kho không được âm.",
 };
@@ -47,16 +51,14 @@ export const routes: FormRoute[] = [
     path: "product/catalogue/store",
     handler: handle(async ({ req, input, adminId }) => {
       // StoreProductCatalogueRequest
-      const errors = await validate(input, { name: "required", canonical: ["required", uniqueCanonical()] }, catalogueMessages);
+      const errors = await validate(input, { name: "required|max:191", meta_title: "nullable|max:191", canonical: ["required", "max:191", uniqueCanonical()] }, catalogueMessages);
       if (errors) return backWithErrors(req, errors, input);
       const language = await getCurrentLanguage();
       try {
         await createProductCatalogue(input, language.id, adminId);
       } catch (e) {
         // ban goc: echo $e->getMessage(); die();
-        console.error(e);
-        await flash({ error: "Thêm mới bản ghi không thành công. Hãy thử lại" });
-        return back(req);
+        return backWithFailure(req, input, e, "Thêm mới bản ghi không thành công");
       }
       if (str(input, "send") === "send_and_stay") {
         await flash({ success: "Thêm mới bản ghi thành công" });
@@ -70,16 +72,14 @@ export const routes: FormRoute[] = [
     path: "product/catalogue/{id:\\d+}/update",
     handler: handle(async ({ req, params, input }) => {
       // UpdateProductCatalogueRequest
-      const errors = await validate(input, { name: "required", canonical: ["required", uniqueCanonical(params.id)] }, catalogueMessages);
+      const errors = await validate(input, { name: "required|max:191", meta_title: "nullable|max:191", canonical: ["required", "max:191", uniqueCanonical(params.id)] }, catalogueMessages);
       if (errors) return backWithErrors(req, errors, input);
       const queryString = decodedQueryOf(req);
       const language = await getCurrentLanguage();
       try {
         await updateProductCatalogue(BigInt(params.id), input, language.id);
       } catch (e) {
-        console.error(e);
-        await flash({ error: "Cập nhật bản ghi không thành công. Hãy thử lại" });
-        return back(req);
+        return backWithFailure(req, input, e, "Cập nhật bản ghi không thành công");
       }
       if (str(input, "send") === "send_and_stay") {
         return redirectWith(req, `/product/catalogue/${params.id}/edit?${stayQuery(queryString)}`, { success: "Cập nhật bản ghi thành công" });
@@ -115,7 +115,7 @@ export const routes: FormRoute[] = [
       // StoreProductRequest
       const errors = await validate(
         input,
-        { name: "required", canonical: ["required", uniqueCanonical()], product_catalogue_id: "gt:0", stock: "nullable|integer|min:0" },
+        { name: "required|max:191", meta_title: "nullable|max:191", canonical: ["required", "max:191", uniqueCanonical()], product_catalogue_id: "gt:0", code: "nullable|max:191", stock: "nullable|integer|min:0" },
         productMessages,
       );
       if (errors) return backWithErrors(req, errors, input);
@@ -124,9 +124,7 @@ export const routes: FormRoute[] = [
       try {
         created = await createProduct(input, language.id, adminId);
       } catch (e) {
-        console.error(e);
-        await flash({ error: "Thêm mới bản ghi không thành công. Hãy thử lại" });
-        return back(req);
+        return backWithFailure(req, input, e, "Thêm mới bản ghi không thành công");
       }
       // Dang mang xa hoi (khoi social_publish): khong nem loi, khong doi hanh vi luu
       await enqueueSocialAfterSave(input, "Product", created.id, adminId);
@@ -144,7 +142,7 @@ export const routes: FormRoute[] = [
       // UpdateProductRequest
       const errors = await validate(
         input,
-        { name: "required", canonical: ["required", uniqueCanonical(params.id)], product_catalogue_id: "gt:0", stock: "nullable|integer|min:0" },
+        { name: "required|max:191", meta_title: "nullable|max:191", canonical: ["required", "max:191", uniqueCanonical(params.id)], product_catalogue_id: "gt:0", code: "nullable|max:191", stock: "nullable|integer|min:0" },
         productMessages,
       );
       if (errors) return backWithErrors(req, errors, input);
@@ -153,9 +151,7 @@ export const routes: FormRoute[] = [
       try {
         await updateProduct(BigInt(params.id), input, language.id, adminId);
       } catch (e) {
-        console.error(e);
-        await flash({ error: "Cập nhật bản ghi không thành công. Hãy thử lại" });
-        return back(req);
+        return backWithFailure(req, input, e, "Cập nhật bản ghi không thành công");
       }
       await enqueueSocialAfterSave(input, "Product", params.id, adminId);
       if (str(input, "send") === "send_and_stay") {

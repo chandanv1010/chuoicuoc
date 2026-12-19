@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { flash, type FlashData } from "./flash";
 import { absoluteUrl, requestOrigin } from "./origin";
+import { describeDbError } from "./db-error";
 
 export type Input = Record<string, unknown>;
 
@@ -81,6 +82,16 @@ export function back(req: Request, fallback = "/") {
 /** redirect()->back()->withErrors($errors)->withInput() */
 export async function backWithErrors(req: Request, errors: Record<string, string[]>, input: Input, extra: FlashData = {}) {
   await flash({ errors, old: sanitizeOld(input), ...extra });
+  return back(req);
+}
+
+/**
+ * Ghi DB that bai: bao ly do cu the va giu lai du lieu da nhap (withInput),
+ * de form khong bi xoa trang. `action` vd "Thêm mới bản ghi không thành công".
+ */
+export async function backWithFailure(req: Request, input: Input, e: unknown, action: string) {
+  console.error(e);
+  await flash({ error: `${action}. ${describeDbError(e)}`, old: sanitizeOld(input) });
   return back(req);
 }
 

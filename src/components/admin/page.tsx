@@ -361,7 +361,7 @@ export async function SeoSection({ model, disabled }: { model: SeoModel; disable
       <SeoFields
         baseUrl={(process.env.APP_URL ?? "/").replace(/\/?$/, "/")}
         disabled={disabled}
-        errors={{ canonical: errors.first("canonical") }}
+        errors={{ canonical: errors.first("canonical"), meta_title: errors.first("meta_title") }}
         defaults={{
           meta_title: old("meta_title", model?.meta_title ?? ""),
           meta_keyword: old("meta_keyword", model?.meta_keyword ?? ""),

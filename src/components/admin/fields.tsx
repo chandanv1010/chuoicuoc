@@ -84,6 +84,9 @@ export function TitleInput({ name = "name", defaultValue, ...props }: React.Comp
   );
 }
 
+/** Cot meta_title la varchar(191) */
+const META_TITLE_MAX = 191;
+
 /** Khoi SEO (seo.blade.php + seo.js): xem truoc kieu Google, dem ky tu, duong dan tu sinh. */
 export function SeoFields({
   baseUrl,
@@ -113,8 +116,19 @@ export function SeoFields({
         <div className="truncate text-sm text-[#006621]">{shown ? `${baseUrl}${shown}${suffix}` : "https://duong-dan-cua-ban.html"}</div>
         <div className="line-clamp-2 text-sm text-muted-foreground">{metaDesc || "Mô tả SEO sẽ hiển thị ở đây"}</div>
       </div>
-      <Field label="Tiêu đề SEO" aside={<span className="text-xs text-muted-foreground">{metaTitle.length} ký tự</span>}>
-        <Input name="meta_title" value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} disabled={disabled} autoComplete="off" />
+      <Field
+        label="Tiêu đề SEO"
+        error={errors.meta_title}
+        aside={<span className={cn("text-xs", metaTitle.length > META_TITLE_MAX ? "text-destructive" : "text-muted-foreground")}>{metaTitle.length} / {META_TITLE_MAX} ký tự</span>}
+      >
+        <Input
+          name="meta_title"
+          value={metaTitle}
+          onChange={(e) => setMetaTitle(e.target.value)}
+          disabled={disabled}
+          autoComplete="off"
+          aria-invalid={metaTitle.length > META_TITLE_MAX || Boolean(errors.meta_title)}
+        />
       </Field>
       <Field label="Từ khóa SEO">
         <Input name="meta_keyword" defaultValue={defaults.meta_keyword ?? ""} disabled={disabled} autoComplete="off" />

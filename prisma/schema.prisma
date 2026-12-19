@@ -49,7 +49,7 @@ model attribute_catalogue_language {
   description            String?              @db.Text
   content                String?              @db.LongText
   meta_title             String?
-  meta_keyword           String?
+  meta_keyword           String? @db.Text
   meta_description       String?              @db.Text
   canonical              String?
   created_at             DateTime?            @db.Timestamp(0)
@@ -93,7 +93,7 @@ model attribute_language {
   description      String?    @db.Text
   content          String?    @db.LongText
   meta_title       String?
-  meta_keyword     String?
+  meta_keyword     String? @db.Text
   meta_description String?    @db.Text
   canonical        String?
   created_at       DateTime?  @db.Timestamp(0)
@@ -586,7 +586,7 @@ model post_catalogue_language {
   description       String?         @db.Text
   content           String?         @db.LongText
   meta_title        String?
-  meta_keyword      String?
+  meta_keyword      String? @db.Text
   meta_description  String?         @db.Text
   canonical         String          @unique(map: "post_catalogue_language_canonical_unique")
   created_at        DateTime?       @db.Timestamp(0)
@@ -641,7 +641,7 @@ model post_language {
   description      String?   @db.Text
   content          String?   @db.LongText
   meta_title       String?
-  meta_keyword     String?
+  meta_keyword     String? @db.Text
   meta_description String?   @db.Text
   canonical        String    @unique(map: "canonical")
   created_at       DateTime? @db.Timestamp(0)
@@ -696,7 +696,7 @@ model product_catalogue_language {
   description          String?            @db.Text
   content              String?            @db.LongText
   meta_title           String?
-  meta_keyword         String?
+  meta_keyword         String? @db.Text
   meta_description     String?            @db.Text
   canonical            String?
   created_at           DateTime?          @db.Timestamp(0)
@@ -757,7 +757,7 @@ model product_language {
   description      String?   @db.Text
   content          String?   @db.LongText
   meta_title       String?
-  meta_keyword     String?
+  meta_keyword     String? @db.Text
   meta_description String?   @db.Text
   canonical        String?
   created_at       DateTime? @db.Timestamp(0)
