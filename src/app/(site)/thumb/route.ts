@@ -14,6 +14,14 @@ import { absoluteUrl } from "@/lib/origin";
  */
 const TYPES: Record<string, string> = { jpeg: "image/jpeg", png: "image/png", gif: "image/gif" };
 
+function safeDecode(s: string) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const src = sp.get("src");
@@ -25,18 +33,25 @@ export async function GET(req: Request) {
 
   try {
     const root = path.resolve(STORAGE_DIR);
+    // Trinh chon anh luu URL da ma hoa (vd "/userfiles/image/Bi%20c%E1%BA%A7u/a.jpg") nen
+    // thu ca chuoi goc lan chuoi da giai ma ("Bi cầu") khi tim file tren o dia.
+    const candidates = [...new Set([src, safeDecode(src), safeDecode(src).normalize("NFC")])];
     // public/ cua Laravel = storage/ (uploads, userfiles) + public/ (backend, vendor...) ben Next
     let original = "";
-    for (const base of [root, path.resolve(/*turbopackIgnore: true*/ process.cwd(), "public")]) {
-      const p = path.resolve(base, src.replace(/^\/+/, ""));
-      if (!p.startsWith(base + path.sep)) continue;
-      const info = await stat(p).catch(() => null);
-      if (info?.isFile()) {
-        original = p;
-        break;
+    outer: for (const base of [root, path.resolve(/*turbopackIgnore: true*/ process.cwd(), "public")]) {
+      for (const rel of candidates) {
+        const p = path.resolve(base, rel.replace(/^\/+/, ""));
+        if (!p.startsWith(base + path.sep)) continue;
+        const info = await stat(p).catch(() => null);
+        if (info?.isFile()) {
+          original = p;
+          break outer;
+        }
       }
     }
     if (!original) return new Response("Image not found", { status: 404 });
+    // WebP/AVIF/SVG...: khong resize, tra ve anh goc (trinh duyet tu hien) thay vi 415 lam vo anh
+    if (!/\.(jpe?g|png|gif)$/i.test(original)) return redirect();
 
     const ext = path.extname(path.basename(src)).slice(1);
     const cacheDir = path.join(root, "image-cache");
